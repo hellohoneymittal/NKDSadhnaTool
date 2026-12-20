@@ -38,14 +38,33 @@ async function ipSubmitBtnClick() {
   }
 }
 
+// Name to show in the header for a saved login record. Older records saved
+// while the japa timer ran have no loginUser, so build it from devName the
+// same way the login code does.
+function getLoginDisplayName(info) {
+  if (!info) return "";
+  if (info.loginUser) return info.loginUser;
+  if (!info.devName) return "";
+  if (info.devoteeType == DEVOTEE_TYPE_CONSTANT.ggStudent) {
+    return info.devName.split("_")[1] || info.devName;
+  }
+  return info.devName;
+}
+
 function setLoginUserNameDiv(userName) {
   if (userName) {
     const loginUserDiv = document.getElementById("login-user-name-div");
     const loginUserLabel = document.getElementById("login-user-name-lbl");
     let button = document.getElementById("initialLoginLogout");
     button.style.display = "none"; // Hide the button
-    loginUserDiv.style.display = "block"; // Make the div visible
-    loginUserLabel.innerHTML = `<strong>${userName}</strong>`; // Set the username in bold
+    loginUserDiv.style.display = "inline-flex"; // Make the pill visible
+    loginUserLabel.textContent = userName;
+    loginUserDiv.setAttribute("aria-label", `${userName}, account menu`);
+
+    const avatar = document.getElementById("login-user-avatar");
+    if (avatar) avatar.textContent = userName.trim().charAt(0).toUpperCase();
+    const menuName = document.getElementById("login-user-menu-name");
+    if (menuName) menuName.textContent = userName;
   } else {
     let button = document.getElementById("initialLoginLogout");
     button.style.display = "block"; // Hide the button

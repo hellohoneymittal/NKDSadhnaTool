@@ -282,13 +282,14 @@ async function loadTimerState() {
       if (lapsMinHeight) {
         lapsContainer.style.minHeight = `${lapsMinHeight}rem`;
       }
+      updateManualMalaRound();
       if (savedBefore9Round) {
         before9RoundGbl = parseInt(savedBefore9Round);
       }
     }
   }
 
-  setLoginUserNameDiv(savedUserInfo?.loginUser);
+  setLoginUserNameDiv(getLoginDisplayName(savedUserInfo));
 }
 
 // Initialize timer state on page load
@@ -386,6 +387,7 @@ function call_pauseAndShowPopup() {
 //#region scalepopup method
 function closeScalePopup() {
   scalePopup.style.display = "none"; // Hide the popup
+  startNextManualRound();
   updatePauseCount();
   startTimer(); // Resume the timer
 }
@@ -486,6 +488,7 @@ function recordLap() {
 
   lapsContainer.insertBefore(lapElement, lapsContainer.firstChild);
   scalePopup.style.display = "none";
+  startNextManualRound();
   startPauseButton.textContent = "Pause";
   startTimer(); // Resume the timer
 }
@@ -1519,7 +1522,9 @@ async function updatePasswordRefInApp(passwordAPIresponse) {
       loginUser: loginUser,
       todayDateTime: getTodayDateTimeIST(),
     };
-    userLoginInfoData = passwordAPIresponse;
+    // keep loginUser in memory too: saveTimerState() writes this object back
+    // to the DB, and without it the header name was lost after a reload
+    userLoginInfoData = passwordResponse;
     setLoginUserNameDiv(loginUser);
 
     await DB_SET(
@@ -1637,20 +1642,24 @@ function showManualJapaWindow() {
   const mantraText = document.getElementById("mantraText");
   const manualCounter = document.getElementById("manualCounter");
   const toggleBtn = document.getElementById("toggleMantraBtn");
+  const toggleLabel = document.getElementById("toggleMantraLabel");
 
   if (!isCounterVisible) {
     // Show counter, hide mantra
     mantraText.style.display = "none";
     manualCounter.style.display = "flex";
-    toggleBtn.textContent = "Back";
     isCounterVisible = true;
   } else {
     // Hide counter, show mantra
     manualCounter.style.display = "none";
     mantraText.style.display = "block";
-    toggleBtn.textContent = "Manual Japa";
     isCounterVisible = false;
   }
+  toggleLabel.textContent = isCounterVisible ? "Beads" : "Manual";
+  document
+    .getElementById("mantraBlock")
+    .classList.toggle("is-manual", isCounterVisible);
+  toggleBtn.setAttribute("aria-checked", String(isCounterVisible));
 }
 
 function incrementCount() {
@@ -1669,17 +1678,18 @@ function incrementCount() {
   // ✅ Allow count
   lastIncrementTime = now;
 
-  const display = document.getElementById("countCircle");
+  // round already complete; the popup is up and closing it starts the next one
+  if (manualJapaCount >= MANUAL_MALA_BEADS) return;
 
-  if (manualJapaCount < 107) {
-    manualJapaCount++;
-  } else {
-    manualJapaCount = 0;
-    call_pauseAndShowPopup();
-  }
-
-  display.textContent = `${manualJapaCount} / 108`;
+  manualJapaCount++;
+  document.getElementById("countCircle").textContent =
+    `${manualJapaCount} / 108`;
   renderManualMala(manualJapaCount);
+
+  if (manualJapaCount === MANUAL_MALA_BEADS) {
+    // let "108" and the full mala show for a moment before the popup
+    setTimeout(call_pauseAndShowPopup, 700);
+  }
 
   // Small vibration feedback
   if (navigator.vibrate) {
@@ -1688,27 +1698,71 @@ function incrementCount() {
 }
 
 const MANUAL_MALA_BEADS = 108;
+// Beads run anticlockwise from just left of the sumeru (6.4deg) to just right
+// of it, this many degrees apart. At rest the sumeru sits at the top centre;
+// each tap turns the mala clockwise so the bead just chanted reaches the top.
+const MANUAL_MALA_START_DEG = 6.4;
+const MANUAL_MALA_STEP_DEG = 347.2 / (MANUAL_MALA_BEADS - 1);
 let lastManualMalaCount = 0;
+let manualMalaRounds = 0;
 
-// Turns the manual-japa mala so the next bead sits under the top pointer,
-// lights the beads already chanted, and plays a tap / round-complete effect.
+// Once 108 are done and the round popup closes (Enter or Back), the manual
+// mala starts again from bead 0 with the sumeru at the top centre.
+function startNextManualRound() {
+  if (manualJapaCount !== MANUAL_MALA_BEADS) return;
+  manualJapaCount = 0;
+  document.getElementById("countCircle").textContent =
+    `${manualJapaCount} / 108`;
+  renderManualMala(manualJapaCount);
+}
+
+// The round being chanted: one more than the rounds already recorded.
+function updateManualMalaRound() {
+  const roundEl = document.getElementById("manualMalaRound");
+  if (roundEl) {
+    roundEl.textContent = `Round ${lapsContainer.childElementCount + 1}`;
+  }
+}
+
+// Turns the whole mala, sumeru included, one bead left-to-right per tap like
+// a real japa mala, lights the beads already chanted and the next one, and
+// plays a tap / round-complete effect.
 function renderManualMala(count, animate = true) {
   const mala = document.getElementById("manualMala");
   const beadGroup = document.getElementById("manualMalaBeads");
   if (!mala || !beadGroup) return;
 
+  // the bead just chanted glows at the top centre; before the first tap it is
+  // bead 0, waiting beside the sumeru
+  const activeBead = Math.max(count - 1, 0);
   beadGroup.querySelectorAll("circle").forEach((bead, i) => {
     bead.classList.toggle("is-done", i < count);
-    bead.classList.toggle("is-current", i === count);
+    bead.classList.toggle("is-current", i === activeBead);
   });
-  beadGroup.style.transform = `rotate(${(-360 * count) / MANUAL_MALA_BEADS}deg)`;
   document.getElementById("manualMalaNum").textContent = count;
+  updateManualMalaRound();
+
+  const rotor = document.getElementById("manualMalaRotor");
+  if (rotor) {
+    // after the 108th bead keep turning forward instead of spinning back
+    if (count === 0 && lastManualMalaCount === MANUAL_MALA_BEADS) {
+      manualMalaRounds++;
+    } else if (count === 0) {
+      manualMalaRounds = 0;
+    }
+    rotor.style.transition = animate ? "" : "none";
+    // 0 and 108 both bring the sumeru to the top centre
+    let turnDeg = MANUAL_MALA_START_DEG + activeBead * MANUAL_MALA_STEP_DEG;
+    if (count === 0) turnDeg = 0;
+    if (count === MANUAL_MALA_BEADS) turnDeg = 360;
+    rotor.style.transform = `rotate(${manualMalaRounds * 360 + turnDeg}deg)`;
+  }
 
   mala.classList.remove("is-tapped", "is-complete");
   if (animate) {
     void mala.offsetWidth; // restart the CSS animation
     mala.classList.add(
-      count === 0 && lastManualMalaCount > 0 ? "is-complete" : "is-tapped",
+      count === MANUAL_MALA_BEADS ? "is-complete" : "is-tapped",
     );
   }
   lastManualMalaCount = count;
