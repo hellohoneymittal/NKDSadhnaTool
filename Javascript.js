@@ -1642,6 +1642,7 @@ function showManualJapaWindow() {
   const mantraText = document.getElementById("mantraText");
   const manualCounter = document.getElementById("manualCounter");
   const toggleBtn = document.getElementById("toggleMantraBtn");
+  const toggleLabel = document.getElementById("toggleMantraLabel");
 
   if (!isCounterVisible) {
     // Show counter, hide mantra
@@ -1654,7 +1655,7 @@ function showManualJapaWindow() {
     mantraText.style.display = "block";
     isCounterVisible = false;
   }
-  toggleBtn.classList.toggle("is-on", isCounterVisible);
+  toggleLabel.textContent = isCounterVisible ? "Beads" : "Manual";
   document
     .getElementById("mantraBlock")
     .classList.toggle("is-manual", isCounterVisible);

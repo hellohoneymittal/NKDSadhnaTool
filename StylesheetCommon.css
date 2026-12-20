@@ -2463,7 +2463,7 @@ body.short-active #mainContainer {
   font-size: clamp(19px, 2.2vw, 25px);
 }
 
-/* Mantra | Manual switch: a gold thumb slides under the active option */
+/* Mantra | Manual mode button */
 /* Manual mode: less room around the mala (top keeps space for the switch) */
 .mantra-block.is-manual {
   padding: 50px 12px 14px;
@@ -2474,23 +2474,20 @@ body.short-active #mainContainer {
   z-index: 2;
   top: 12px;
   right: 12px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  width: auto;
-  min-height: 38px;
+  width: 76px;
+  min-height: 34px;
   margin: 0;
-  padding: 3px;
-  gap: 0;
+  padding: 6px 8px;
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  background: rgba(10, 18, 40, 0.55);
-  border: 1px solid rgba(247, 198, 59, 0.45);
+  color: #3a2706;
+  background: linear-gradient(180deg, #ffe08a 0%, #f7c63b 55%, #e0a325 100%);
+  border: 1px solid rgba(247, 198, 59, 0.75);
   border-radius: 999px;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  box-shadow:
+    0 2px 8px rgba(247, 198, 59, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -2505,41 +2502,8 @@ body.short-active #mainContainer {
 
 .mantra-toggle-btn:focus-visible {
   box-shadow:
-    inset 0 1px 3px rgba(0, 0, 0, 0.35),
+    0 2px 8px rgba(247, 198, 59, 0.35),
     0 0 0 3px rgba(247, 198, 59, 0.45);
-}
-
-.mantra-toggle-btn__thumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffe08a 0%, #f7c63b 55%, #e0a325 100%);
-  box-shadow:
-    0 2px 8px rgba(247, 198, 59, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
-}
-
-.mantra-toggle-btn.is-on .mantra-toggle-btn__thumb {
-  transform: translateX(100%);
-}
-
-.mantra-toggle-btn__opt {
-  position: relative; /* above the thumb */
-  min-width: 64px;
-  padding: 6px 12px;
-  text-align: center;
-  white-space: nowrap;
-  color: rgba(255, 255, 255, 0.7);
-  transition: color 0.25s ease;
-}
-
-.mantra-toggle-btn:not(.is-on) .mantra-toggle-btn__opt:nth-child(2),
-.mantra-toggle-btn.is-on .mantra-toggle-btn__opt:nth-child(3) {
-  color: #3a2706;
 }
 
 @media (max-width: 360px) {
@@ -2550,10 +2514,6 @@ body.short-active #mainContainer {
     font-size: 11.5px;
   }
 
-  .mantra-toggle-btn__opt {
-    min-width: 54px;
-    padding: 5px 8px;
-  }
 }
 
 .manual-counter {
